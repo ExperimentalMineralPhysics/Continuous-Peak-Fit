@@ -43,9 +43,10 @@ import os
 import sys
 import string
 import numpy as np
-# from scipy.optimize import minimize
+from scipy.optimize import minimize
 import lmfit
 from uncertainties import ufloat, ufloat_fromstr
+import uncertainties.umath as unp
 from uncertainties.umath import sin, cos, tan, sqrt, pow
 
 # import time
@@ -100,19 +101,26 @@ class jcpds(object):
         self.version = 0
         self.comments = []
         self.symmetry = ''
-        self.k0 = ufloat(0.,1E-10) #K at abmient conditions
-        self.k0p0 = ufloat(0.,1E-10)  # Kprime at 298K
-        self.k0p = ufloat(0.,1E-10)  # Kprime at high T
-        self.dk0dt = ufloat(0.,1E-10)
-        self.dk0pdt = ufloat(0.,1E-10)
-        self.g0 = ufloat(0.,1E-10)
-        self.g0p0 = ufloat(0.,1E-10)  # k0p at 298K
-        self.g0p = ufloat(0.,1E-10)  # k0p at high T
-        self.dg0dt = ufloat(0.,1E-10)
-        self.dg0pdt = ufloat(0.,1E-10)
+        
+        # Equation of state parameters
+        self.k0 = ufloat(0.,1E-10)     # K at ambient conditions
+        self.dk0dt = ufloat(0.,1E-10)  # change in K with Temperature 
+        self.k0p0 = ufloat(0.,1E-10)   # K prime at 298K
+        self.dk0pdt = ufloat(0.,1E-10) # change in K prime with Temperature 
+        self.g0 = ufloat(0.,1E-10)     # G at ambient conditions
+        self.dg0dt = ufloat(0.,1E-10)  # change in G with Temperature 
+        self.g0p0 = ufloat(0.,1E-10)   # G prime at 298K
+        self.dg0pdt = ufloat(0.,1E-10) # change in G prime with Temperature 
         self.alpha_t0 = ufloat(0.,1E-10)  # alphat at 298K
-        self.alpha_t = ufloat(0.,1E-10)  # alphat at high temp.
-        self.d_alpha_dt = ufloat(0.,1E-10)
+        self.d_alpha_dt = ufloat(0.,1E-10) # change in with temperature 
+        
+        # EoS values at non-ambient contitions        
+        self.k0p = ufloat(0.,1E-10)  # Kprime at high T
+        self.k0t = ufloat(0.,1E-10)  # K0 at high temperature
+        self.g0p = ufloat(0.,1E-10)  # G0p at high T
+        self.alpha_t = self.alpha_t0  # alphat at high temp.
+        
+        # crystal lattice parameters at ambient pressure and temperature
         self.a0 = 0. # unit cell from jcpds, or open press data
         self.b0 = 0. # unit cell from jcpds, or open press data
         self.c0 = 0. # unit cell from jcpds, or open press data
@@ -120,6 +128,8 @@ class jcpds(object):
         self.beta0 = 0.  # unit cell from jcpds, or open press data
         self.gamma0 = 0. # unit cell from jcpds, or open press data
         self.v0 = 0.  # v0 from jcpds, or set from open press 
+        
+        # crystal lattice parameters at elavated pressure and temperature
         self.a = ufloat(0.,1E-10) # unit cell set, or fit to obs
         self.b = ufloat(0.,1E-10) # unit cell set, or fit to obs
         self.c = ufloat(0.,1E-10) # unit cell set, or fit to obs
@@ -127,10 +137,14 @@ class jcpds(object):
         self.beta = ufloat(0.,1E-10)  # unit cell set, or fit to obs
         self.gamma = ufloat(0.,1E-10) # unit cell set, or fit to obs
         self.v = ufloat(0.,1E-10)  # volume set, or fit to obs
-        self.pressure = np.nan #ufloat(0.,1E-10) # pressure set or fit to obs
-        self.temperature = np.nan #298. # pressure set 
+        
+        # conditions
+        self.pressure = ufloat(0.,1E-10) # pressure set or fit to obs
+        self.temperature = 298. # pressure set 
+        
         self.reflections = []
         self.modified = False
+        
 
     def load_file(self, filename):
         """
@@ -613,6 +627,7 @@ class jcpds(object):
         # Compute values of K0, K0P and alphat at this temperature
         self.alpha_t = self.alpha_t0 + self.d_alpha_dt * (temperature - 298.)
         self.k0p = self.k0p0 + self.dk0pdt * (temperature - 298.)
+        self.k0t = self.k0 + self.dk0dt * (temperature - 298.)
 
         if (pressure == 0.):
             self.v = self.v0 * (1 + self.alpha_t * (temperature - 298.))
@@ -621,21 +636,50 @@ class jcpds(object):
                 logger.info('K0 is zero, computing zero pressure volume')
                 self.v = self.v0
             else:
-                self.mod_pressure = pressure - \
-                                    self.alpha_t * self.k0 * (temperature - 298.)
+                self.mod_pressure = pressure #- self.alpha_t * (self.k0) * (temperature - 298.)
+                # self.mod_pressure = pressure - self.alpha_t * (self.k0t + self.k0p * pressure) * (temperature - 298.)
+                
+                # print("tests", pressure, self.mod_pressure, self.alpha_t)
                 
                 def tempfunc(self, var):
                     return self.bm3_inverse(var)
                 
                 fit_params = lmfit.create_params(P=1)
-                out = lmfit.minimize(self.bm3_inverse, fit_params)
-                res = ufloat(out.params["P"].value, out.params["P"].stderr)
-                # print
-                # res = minimize(self.bm3_inverse, 1.)
-                self.v = self.v0 / res
+                out = lmfit.minimize(self.bm3_inverse, fit_params)#, ftol=1e-16, max_nfev=600)
+                if out.params["P"].stderr != None:
+                    res = ufloat(out.params["P"].value, out.params["P"].stderr)
+                else:
+                    res = ufloat(out.params["P"].value, 100)
+                if res.nominal_value!=0:
+                    # self.v = self.v0 / res
+                    # self.v -= self.alpha_t * (self.k0t + self.k0p*pressure) * (temperature - 298.)
+                    # self.v *= (1 + self.alpha_t * (temperature - 298.))
+                    
+                    # vT = self.v0 * (1 + self.alpha_t * (temperature - 298.))
+                    # v0_over_v = vT / self.v
+                    # self.v *= (1 + self.alpha_t * (temperature - 298.))
+                    
+                    #### *** this line works *** 
+                    self.v = (self.v0 * (1 + self.alpha_t * (temperature - 298.)) )/res
+                    
+                    
+                    # self.v *= (1 - self.alpha_t * (temperature - 298.))
+                    # self.v += 
+                else:
+                    self.v = self.v0
+                    stop
+                # print("vs", self.v0, self.v)
                 
-                # res = minimize(self.bm3_inverse, 1.)
-                # self.v = self.v0 / float(res.x)
+                if 0:
+                    res = minimize(self.bm3_inverse, 1.)
+                    # print("res1", self.v0, res.x)
+                    if float(res.x)!=0:
+                        self.v = self.v0 / float(res.x)
+                    else:
+                        self.v = self.v0
+                    # self.v = self.v0 / float(res.x)
+                    # if res.success == False:
+                    #     stop
                 
         # recompute d at these conditions 
         self.compute_d(from_compute_volume=True)
@@ -908,7 +952,7 @@ class jcpds(object):
         """
         
         # make sure volumes have been calculated.
-        self.compute_unitcell_volume()
+        self.compute_volume()
                 
         if temperature == None:
             temperature = self.temperature
@@ -918,13 +962,17 @@ class jcpds(object):
         self.alpha_t = self.alpha_t0 + self.d_alpha_dt * (temperature - 298.)
         k0t = self.k0 + self.dk0dt * (temperature - 298.)
         k0pt = self.k0p0 + self.dk0pdt * (temperature - 298.)
-
+        
         vT = self.v0 * (1 + self.alpha_t * (temperature - 298.))
         v0_over_v = vT / self.v
         
+        # stop
+        
         # calculate pressure from 3rd order Birch–Murnaghan equation of state
-        self.pressure = 3/2 * k0t * (pow(v0_over_v,7/3) - pow(v0_over_v,5/3)) * ( 1 + 3/4*(k0pt-4)*(pow(v0_over_v,2/3) - 1))
-
+        # print("pressure", self.pressure, 3/2 * k0t * (v0_over_v**(7/3) - pow(v0_over_v,5/3)) * ( 1 + 3/4*(k0pt-4)*(pow(v0_over_v,2/3) - 1)), self.alpha_t)
+        # dyop
+        # self.pressure = 3/2 * k0t * (pow(v0_over_v,7/3) - pow(v0_over_v,5/3)) * ( 1 + 3/4*(k0pt-4)*(pow(v0_over_v,2/3) - 1))
+        self.pressure = 3/2 * k0t * (v0_over_v**(7/3) - v0_over_v**(5/3)) * ( 1 + 3/4*(k0pt-4)*(v0_over_v**(2/3) - 1))
         return self.pressure
         
     
@@ -987,7 +1035,7 @@ class jcpds(object):
             
             
             
-        # return stresses
+        return stresses
 
 
     def compute_stress_per_hkl(self, temperature=None, single_orientation=False):
@@ -1086,8 +1134,16 @@ class jcpds(object):
             v0_v = v0_v_in["P"].value
         else:
             v0_v = v0_v_in
-
-        out = (1.5 * self.k0 * (v0_v ** (7. / 3.) - v0_v ** (5. / 3.)) *
+        
+        # if 0:
+        #     pressure = 3/2 * self.k0t * (v0_v**(7/3) - v0_v**(5/3)) * ( 1 + 3/4*(self.k0p-4)*(v0_v**(2/3) - 1))
+        #     mod_pressure = pressure - self.alpha_t * (self.k0t + self.k0p*pressure) * (self.temperature - 298.)
+        #     # stop
+        #     out = (1.5 * self.k0t * (v0_v ** (7. / 3.) - v0_v ** (5. / 3.)) *
+        #             (1 + 0.75 * (self.k0p - 4.) * (v0_v ** (2. / 3.) - 1.0)) -
+        #             mod_pressure) ** 2
+        # else:
+        out = (1.5 * self.k0t * (v0_v ** (7. / 3.) - v0_v ** (5. / 3.)) *
                 (1 + 0.75 * (self.k0p - 4.) * (v0_v ** (2. / 3.) - 1.0)) -
                 self.mod_pressure) ** 2
         
@@ -1096,10 +1152,11 @@ class jcpds(object):
         try:
             out = out.nominal_value
         except: 
-            out = out[0].nominal_value
+            out = out#[0].nominal_value
         finally:
             out=out
         return out
+
 
     def compute_d0(self):
         """
@@ -1216,7 +1273,7 @@ class jcpds(object):
         
         if lattice_parameters == None:
             
-            if not (np.isnan(self.temperature) or np.isnan(self.pressure)):
+            if not (unp.isnan(self.temperature) or unp.isnan(self.pressure)):
                 
                 if from_compute_volume!=True:
                     self.compute_volume(pressure, temperature)

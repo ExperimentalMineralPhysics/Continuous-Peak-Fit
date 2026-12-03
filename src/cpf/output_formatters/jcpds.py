@@ -860,7 +860,7 @@ class jcpds(object):
             out = cmodel.fit(obs, params, weights=weights, nan_policy='omit')   
         else:
             out = cmodel.fit(obs, params, nan_policy='omit')    
-            
+        
         # copy parameters back into self.
         for ind in self.get_unique_unitcell_params():
             if out.params[ind].stderr:
@@ -952,7 +952,7 @@ class jcpds(object):
         """
         
         # make sure volumes have been calculated.
-        self.compute_volume()
+        self.compute_unitcell_volume()
                 
         if temperature == None:
             temperature = self.temperature
@@ -1035,7 +1035,7 @@ class jcpds(object):
             
             
             
-        return stresses
+        # return stresses
 
 
     def compute_stress_per_hkl(self, temperature=None, single_orientation=False):

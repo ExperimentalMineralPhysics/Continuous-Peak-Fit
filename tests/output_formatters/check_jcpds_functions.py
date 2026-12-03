@@ -92,7 +92,7 @@ num_samples = 200
 # num_samples = 1000
 pressure_range = [0,40]
 temperature_range = [298,2980]
-stress_range = [0,5]
+stress_range = [-5,5]
 orientation_range = [0,180]
 
 

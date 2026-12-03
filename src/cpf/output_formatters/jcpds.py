@@ -34,6 +34,9 @@ Modifications:
     September 2025 Simon Hunt
         - added "all" option to delete_reflection
         - added functions to fit unitcell to observations
+    October/November 2026 Simon Hunt
+        - added diferential stresses and shear moduli
+        - added ability to fit unit cell from data and calculate pressure
 
 """
 import logging
@@ -47,7 +50,7 @@ from scipy.optimize import minimize
 import lmfit
 from uncertainties import ufloat, ufloat_fromstr
 import uncertainties.umath as unp
-from uncertainties.umath import sin, cos, tan, sqrt, pow
+from uncertainties.umath import sin, cos, tan, sqrt#, pow
 
 # import time
 
@@ -92,8 +95,6 @@ class jcpds_reflection:
         self.Q = Q
         
         
-        
-
 class jcpds(object):
     def __init__(self):
         self._filename = ' '
@@ -651,35 +652,18 @@ class jcpds(object):
                 else:
                     res = ufloat(out.params["P"].value, 100)
                 if res.nominal_value!=0:
-                    # self.v = self.v0 / res
-                    # self.v -= self.alpha_t * (self.k0t + self.k0p*pressure) * (temperature - 298.)
-                    # self.v *= (1 + self.alpha_t * (temperature - 298.))
-                    
-                    # vT = self.v0 * (1 + self.alpha_t * (temperature - 298.))
-                    # v0_over_v = vT / self.v
-                    # self.v *= (1 + self.alpha_t * (temperature - 298.))
-                    
-                    #### *** this line works *** 
                     self.v = (self.v0 * (1 + self.alpha_t * (temperature - 298.)) )/res
-                    
-                    
-                    # self.v *= (1 - self.alpha_t * (temperature - 298.))
-                    # self.v += 
                 else:
                     self.v = self.v0
-                    stop
-                # print("vs", self.v0, self.v)
                 
                 if 0:
+                    # use minimize rather than lmfit
+                    # historical
                     res = minimize(self.bm3_inverse, 1.)
-                    # print("res1", self.v0, res.x)
                     if float(res.x)!=0:
                         self.v = self.v0 / float(res.x)
                     else:
                         self.v = self.v0
-                    # self.v = self.v0 / float(res.x)
-                    # if res.success == False:
-                    #     stop
                 
         # recompute d at these conditions 
         self.compute_d(from_compute_volume=True)
@@ -870,12 +854,9 @@ class jcpds(object):
         
         #update properties
         self.compute_unitcell_volume()
-        
-        # because called within self.compute_pressure() 
-        
-        #FIXME : shold replace ths with cellditted = True/False and when call pressure check if this is ture. 
+                
+        #FIXME : shold replace ths with cellfitted = True/False and when call pressure check if this is ture. 
         # make flase if modify anything without correcting the rest. 
-        
         if not np.isnan(self.temperature):
             self.compute_pressure() 
             self.compute_stress_per_hkl()
@@ -966,12 +947,7 @@ class jcpds(object):
         vT = self.v0 * (1 + self.alpha_t * (temperature - 298.))
         v0_over_v = vT / self.v
         
-        # stop
-        
         # calculate pressure from 3rd order Birch–Murnaghan equation of state
-        # print("pressure", self.pressure, 3/2 * k0t * (v0_over_v**(7/3) - pow(v0_over_v,5/3)) * ( 1 + 3/4*(k0pt-4)*(pow(v0_over_v,2/3) - 1)), self.alpha_t)
-        # dyop
-        # self.pressure = 3/2 * k0t * (pow(v0_over_v,7/3) - pow(v0_over_v,5/3)) * ( 1 + 3/4*(k0pt-4)*(pow(v0_over_v,2/3) - 1))
         self.pressure = 3/2 * k0t * (v0_over_v**(7/3) - v0_over_v**(5/3)) * ( 1 + 3/4*(k0pt-4)*(v0_over_v**(2/3) - 1))
         return self.pressure
         
@@ -1097,7 +1073,6 @@ class jcpds(object):
             i.stress = -3*Q*(2*g)
             # i.stress = i.differentialobs * g ## old calculation
             
-        
         return self.get_reflection_stresses()
 
 
@@ -1135,14 +1110,6 @@ class jcpds(object):
         else:
             v0_v = v0_v_in
         
-        # if 0:
-        #     pressure = 3/2 * self.k0t * (v0_v**(7/3) - v0_v**(5/3)) * ( 1 + 3/4*(self.k0p-4)*(v0_v**(2/3) - 1))
-        #     mod_pressure = pressure - self.alpha_t * (self.k0t + self.k0p*pressure) * (self.temperature - 298.)
-        #     # stop
-        #     out = (1.5 * self.k0t * (v0_v ** (7. / 3.) - v0_v ** (5. / 3.)) *
-        #             (1 + 0.75 * (self.k0p - 4.) * (v0_v ** (2. / 3.) - 1.0)) -
-        #             mod_pressure) ** 2
-        # else:
         out = (1.5 * self.k0t * (v0_v ** (7. / 3.) - v0_v ** (5. / 3.)) *
                 (1 + 0.75 * (self.k0p - 4.) * (v0_v ** (2. / 3.) - 1.0)) -
                 self.mod_pressure) ** 2
@@ -1153,8 +1120,8 @@ class jcpds(object):
             out = out.nominal_value
         except: 
             out = out#[0].nominal_value
-        finally:
-            out=out
+        # finally:
+        #     out=out
         return out
 
 

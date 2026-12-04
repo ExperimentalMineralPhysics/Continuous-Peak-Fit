@@ -344,10 +344,11 @@ def fourier_to_crystallographic(
                 ang = ang+90
             if c4<0:
                  Q *= -1
-            
+                 differential *= -1
             # change Q to match
             if c4>0:
                 Q *= -1
+                differential *= -1
                 
         case "vertical":
             # orientation aligned 90 +/-45
@@ -355,17 +356,20 @@ def fourier_to_crystallographic(
             if (strain_factor != -1 and c4>0) or (strain_factor != 1 and c4<0): 
                 # compression negative/extension positive
                  Q *= -1
+                 differential *= -1
         
         case "horizontal":
             # orientation aligned 0 +/-45
             # change Q to match
             if c4>0:
                 Q *= -1
+                differential *= -1
             ang -= (np.round(ang.nominal_value/90) ) *90  # this one drops into range
             Q *=  -(np.round(ang.nominal_value/90) % 2 - 0.5)*2
             # correct Q for the strain definition. 
             if strain_factor != -1: # compression negative/extension positive
                 Q *= -1
+                differential *= -1
             else:
                 pass
 
@@ -374,11 +378,13 @@ def fourier_to_crystallographic(
             # change Q to match
             if c3>0:
                 Q *= -1
+                differential *= -1
             ang -= (np.round((ang.nominal_value-45)/90) ) *90  # this one drops into range
             Q *=  (np.round((ang.nominal_value+45)/90) % 2 - 0.5)*2
             # correct Q for the strain definition. 
             if strain_factor != -1: # compression negative/extension positive
                 Q *= -1
+                differential *= -1
             else:
                 pass
             
@@ -387,11 +393,13 @@ def fourier_to_crystallographic(
             # change Q to match
             if c3<0:
                 Q *= -1
+                differential *= -1
             ang -= (np.round((ang.nominal_value-45)/90) ) *90 + 90 # this one drops into range
             Q *=  (np.round((ang.nominal_value+135)/90) % 2 - 0.5)*2
             # correct Q for the strain definition. 
             if strain_factor != -1: # compression negative/extension positive
                 Q *= -1
+                differential *= -1
             else:
                 pass
         

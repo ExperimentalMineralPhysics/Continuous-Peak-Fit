@@ -32,8 +32,20 @@ jobs:
         run: |
           import json, os
 
-          os_list = ["ubuntu-24.04", "macos-14", "windows-2022", "windows-2025"]
-          python_versions = ["3.11", "3.12", "3.13", "3.14"]
+          os_list = [
+              "ubuntu-24.04",
+              "ubuntu-26.04",
+              "macos-15",
+              "macos-26",
+              "windows-2022",
+              "windows-2025",
+          ]
+          python_versions = [
+              "3.11",
+              "3.12",
+              "3.13",
+              "3.14"
+          ]
 
           matrix = []
 

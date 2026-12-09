@@ -31,7 +31,6 @@ dependencies = [
     "fabio",
     "h5py",
     "hdf5plugin",
-    "imaged11",
     "lmfit",
     "matplotlib>=3.7",
     "moviepy>=2",
@@ -41,7 +40,6 @@ dependencies = [
     "pathos",
     "pillow",
     "pyfai",
-    "pyopencl",        # NOTE: ImageD11 mentions using pyopengl
     "scipy",
     "siphash24",       # Requested for by PyTools' 'persistent_dict'
 ]

@@ -42,12 +42,12 @@ logger = get_logger("cpf.settings")
 class Settings:
     """
     Settings class.
-    The settings class is contains all the variables/informtion needed to fit data 
+    The settings class is contains all the variables/informtion needed to fit data
     in continuous peak fit.
-    
-    The methods of the class are: 
-        
-        
+
+    The methods of the class are:
+
+
     """
 
     """
@@ -467,7 +467,7 @@ class Settings:
         # These settings are then used by the detector class.
         # When the h5 settings are in the settings class we need to re-initiate the image list.
         if "h5_datakey" in list(self.settings_from_input):
-            #both "h5_datakey" and "h5_iterate" are required for the h5 file reading to work
+            # both "h5_datakey" and "h5_iterate" are required for the h5 file reading to work
             if "h5_datakey" not in list(self.settings_from_input):
                 # need to load a data class so we know what the h5 defaults are
                 temp_settings = Settings()
@@ -945,7 +945,7 @@ class Settings:
                             and not "phase" in self.fit_orders[i]["peak"][j]
                         ):
                             self.fit_orders[i]["peak"][j]["phase"] = "Region"
-                            self.fit_orders[i]["peak"][j]["hkl"] = f'{i:03}'
+                            self.fit_orders[i]["peak"][j]["hkl"] = f"{i:03}"
 
                 if "PeakPositionSelection" in self.fit_orders[i]:
                     mssng = self.validate_position_selection(peak_set=i, report=report)
@@ -1240,22 +1240,22 @@ class Settings:
         """
         set output types in settings class given a list of output types
         """
-                
+
         def outputs_as_list(output_type: [list[str], str]) -> list:
             """
-            Parse output options into list 
-        
+            Parse output options into list
+
             Parameters
             ----------
             output_type : [list[str], str]
                 Output types. Either a string or list of strings.
-        
+
             Returns
             -------
             output_mod_type : list
                 List of output types.
             """
-            
+
             if isinstance(output_type, str):
                 output_type = [output_type]
             else:
@@ -1265,14 +1265,12 @@ class Settings:
         if out_type_list:
             self.output_types = outputs_as_list(out_type_list)
         elif "Output_type" in self.settings_from_input:
-            self.output_types = outputs_as_list(
-                self.settings_from_input["Output_type"]
-            )
+            self.output_types = outputs_as_list(self.settings_from_input["Output_type"])
         else:
             self.output_types = []
-            
-        # get the lists of required and optional values from output types. 
-        # store in the settings. 
+
+        # get the lists of required and optional values from output types.
+        # store in the settings.
         disagree = []
         required = []
         output_settings = {}
@@ -1380,8 +1378,12 @@ class Settings:
         if "metadata_read_func" in self.settings_from_input:
             self.metadata_read_func = self.settings_from_input["metadata_read_func"]
             # pass settings as 'self'; set first pattern incase function needs a file
-            self.set_subpattern(0,0)
-            self.metadata.extend(self.metadata_read_func(self,).keys())
+            self.set_subpattern(0, 0)
+            self.metadata.extend(
+                self.metadata_read_func(
+                    self,
+                ).keys()
+            )
 
         # replace all the wildcards in the metadata.
         for i in range(len(self.metadata)):
@@ -1474,11 +1476,11 @@ class Settings:
     ):
         """
         Cut the number of data files in Settings()
-        
+
         If keep is a single number then it keeps this frame from Settings().image_list
-        
+
         If keep is a list then in keeps the values in the list.
-        
+
         keep = -1, keeps the last frame.
         keep = "all", keeps all the values
         keep = "mid", keeps only the middle frame
@@ -1489,21 +1491,21 @@ class Settings:
             position of frames in list to keep. The default is "all"
 
         """
-        
+
         if isinstance(keep, str) and keep.lower() == "all":
             return
-        
+
         if isinstance(keep, list):
             self.image_list = self.image_list[keep]
             self.image_number = len(self.image_list)
-            
+
             self.datafile_list = np.unique(self.image_list)
             self.datafile_number = len(self.datafile_list)
             return
-        
+
         if isinstance(keep, str):
             if keep == "mid":
-                start = np.int32(self.image_number/2)
+                start = np.int32(self.image_number / 2)
             else:
                 raise ValueError("Unrecognised image_list filter type")
         else:
@@ -1511,7 +1513,7 @@ class Settings:
         if keep == -1:
             start = self.image_number
         end = start + 1
-        
+
         self.image_list = self.image_list[start:end]
         self.image_number = len(self.image_list)
 
@@ -1689,11 +1691,6 @@ class Settings:
         else:
             return False
 
-
-
-
-        
-            
     def save_settings(self, filename: str = None, filepath: Path = None):
         """
         Saves the settings class or dictionary to file.
@@ -1707,11 +1704,10 @@ class Settings:
             Default is None; which reverts to output_directory
 
         """
-        
-        
-        def iterative_formatting(val, indent = "    ", indents=0):
+
+        def iterative_formatting(val, indent="    ", indents=0):
             """
-            Format the outout as we want it. 
+            Format the outout as we want it.
 
             Parameters
             ----------
@@ -1724,37 +1720,48 @@ class Settings:
                 DESCRIPTION.
 
             """
-            
+
             match val:
                 case list():
                     out_str = "["
                     # convert list to json string.
-                    for s_entry in val: 
-                        out_str += iterative_formatting(s_entry, indents=indents)+", "  
-                    out_str = out_str[:-2]    
-                    out_str += "]"  
+                    for s_entry in val:
+                        out_str += iterative_formatting(s_entry, indents=indents) + ", "
+                    out_str = out_str[:-2]
+                    out_str += "]"
                     formatted_string = out_str
                 case dict():
-                    ind=indents+1
-                    val_str = '{'+str(os.linesep)
-                    for dict_key,dict_val in val.items():
-                        val_str += indent*ind +"'"+dict_key+"': "+str(iterative_formatting(dict_val, indent=indent, indents=indents+1)) + r','+str(os.linesep)
-                    val_str = val_str[:-2]+str(os.linesep) 
-                    val_str +=indent*ind+"}"  
+                    ind = indents + 1
+                    val_str = "{" + str(os.linesep)
+                    for dict_key, dict_val in val.items():
+                        val_str += (
+                            indent * ind
+                            + "'"
+                            + dict_key
+                            + "': "
+                            + str(
+                                iterative_formatting(
+                                    dict_val, indent=indent, indents=indents + 1
+                                )
+                            )
+                            + r","
+                            + str(os.linesep)
+                        )
+                    val_str = val_str[:-2] + str(os.linesep)
+                    val_str += indent * ind + "}"
                     formatted_string = val_str
                 case PurePath():
-                    formatted_string = "'"+str(val.name)+"'"
+                    formatted_string = "'" + str(val.name) + "'"
                 case str():
-                    formatted_string = "'"+val+"'"
+                    formatted_string = "'" + val + "'"
                 case bool():
                     formatted_string = f"{str(val)}"
                 case _:
-                    if val and np.abs(val)==np.inf:
+                    if val and np.abs(val) == np.inf:
                         formatted_string = "float('inf')"
                     else:
                         formatted_string = str(val)
             return formatted_string
-
 
         template_file = "Template_for_XRDFitPattern_Inputs.txt"
         template_loc = os.path.join(os.path.dirname(__file__), template_file)
@@ -1771,25 +1778,21 @@ class Settings:
             # remove leading '$' from key string
             key = i[1:]
             if key in self.__dict__ and key != "datafile_list":
-                # FIXME: datafile_list is a varalibe in the settings and a possible parameter in the input file. 
+                # FIXME: datafile_list is a varalibe in the settings and a possible parameter in the input file.
                 # they should not have the same name...
                 replacement_values[key] = self.__dict__[key]
             elif "settings_from_input" in self.__dict__:
                 if isinstance(self.settings_from_input, dict):
                     if key in self.settings_from_input:
                         replacement_values[key] = self.settings_from_input[key]
-                else: 
+                else:
                     if key in self.settings_from_input.__dict__:
-                        replacement_values[key] = self.settings_from_input.__dict__[
-                            key
-                        ]
+                        replacement_values[key] = self.settings_from_input.__dict__[key]
 
-        for key,val in replacement_values.items():
+        for key, val in replacement_values.items():
             val = iterative_formatting(val)
-            template = template.replace(
-                "$"+key, val
-            )
-            
+            template = template.replace("$" + key, val)
+
         # remove lines that still have $ in them.
         template = template.splitlines(True)
         # remove deadlines
@@ -1803,16 +1806,14 @@ class Settings:
         if filename:
             _, file_extension = os.path.splitext(filename)
             if not file_extension:
-                filename = filename+".py"
+                filename = filename + ".py"
         elif self.settings_file:
             filename = make_outfile_name(
                 self.settings_file, extension="py", overwrite=False
             )
         else:
-            filename = make_outfile_name(
-                "settings", extension="py", overwrite=False
-            )   
-        if not filepath: 
+            filename = make_outfile_name("settings", extension="py", overwrite=False)
+        if not filepath:
             filepath = Path(self.output_directory)
         fnam = filepath / filename
         with open(fnam, "w") as TempFile:
@@ -1852,13 +1853,13 @@ class Settings:
 def detector_factory(settings_class: Settings):
     """
     Factory function to provide appropriate class for data dependent on type.
-    *should* support any option that is in input_types/{type}Functions that 
+    *should* support any option that is in input_types/{type}Functions that
     initiates a {type}Detector class.
 
     Parameters
     ----------
     settings_class : Settings()
-         cpf Settings class 
+         cpf Settings class
 
     Raises
     ------
@@ -1867,7 +1868,7 @@ def detector_factory(settings_class: Settings):
 
     Returns
     -------
-    detector_class 
+    detector_class
         Detector {type} class.
     """
 
@@ -1886,12 +1887,12 @@ def detector_factory(settings_class: Settings):
 
 def is_settings(settings):
     """
-    Test if the class is a cpf Settings class instance, of if the object has all the 
+    Test if the class is a cpf Settings class instance, of if the object has all the
     same properties as a Settings instance
 
     Parameters
     ----------
-    settings : possible cpf Settings class. 
+    settings : possible cpf Settings class.
         Any variable or class for testing.
 
     Returns
@@ -1948,23 +1949,24 @@ def get_settings(
     report: Literal[
         "DEBUG", "EFFUSIVE", "MOREINFO", "INFO", "WARNING", "ERROR"
     ] = "INFO",
-    **kwargs) -> Settings() :
+    **kwargs,
+) -> Settings():
     """
-    Takes input and returns cpf Settings class. 
-    
+    Takes input and returns cpf Settings class.
+
     Parameters
     ----------
     settings : Optional[str | Path | dict | Settings()], optional
-        Pointer to information needed for settings class. Can be of the form:        
-        string -- filename of python formatted file 
-        Path -- path for python formatted file  
+        Pointer to information needed for settings class. Can be of the form:
+        string -- filename of python formatted file
+        Path -- path for python formatted file
         dict -- dictionary of settings
         Settings() -- cpf Settings class
     report : Literal[ "DEBUG", "EFFUSIVE", "MOREINFO", "INFO", "WARNING", "ERROR"    ], optional
         Logger level for how much information to write to the log files.
         The default is "INFO".
     **kwargs : key, value pairs
-        key, value arguments arguments. Passed though the method but not used here. 
+        key, value arguments arguments. Passed though the method but not used here.
 
     Raises
     ------
@@ -1979,7 +1981,7 @@ def get_settings(
         Class holding all data fitting related settings for Continuous Peak Fit.
 
     """
-    
+
     if settings is None:
         err_str = (
             "Either the settings file or the parameter dictionary need to be specified."

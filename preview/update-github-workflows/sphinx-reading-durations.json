@@ -1,0 +1,17 @@
+{
+    "algorithm": 0.026,
+    "api": 0.12,
+    "bounds": 0.002,
+    "example function tests": 0.013,
+    "index": 0.01,
+    "input file": 0.106,
+    "input file h5 syntax": 0.008,
+    "input file short": 0.011,
+    "installation": 0.011,
+    "introduction": 0.001,
+    "output_file_structure": 0.043,
+    "running cpf": 0.02,
+    "subpattern structure": 0.012,
+    "whatsnew": 0.002,
+    "x-ray diffraction": 0.002
+}

@@ -41,6 +41,7 @@ dependencies = [
     "pathos",
     "pillow",
     "pyfai[opencl]",
+    "scikit-image",
     "scipy",
     "siphash24",       # Requested for by PyTools' 'persistent_dict'
 ]

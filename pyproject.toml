@@ -40,7 +40,7 @@ dependencies = [
     "pandas",
     "pathos",
     "pillow",
-    "pyfai",
+    "pyfai[opencl]",
     "scipy",
     "siphash24",       # Requested for by PyTools' 'persistent_dict'
 ]

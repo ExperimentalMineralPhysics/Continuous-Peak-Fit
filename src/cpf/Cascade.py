@@ -1005,10 +1005,6 @@ import glob
 
 import fabio
 import numpy.ma as ma
-from ImageD11.blobcorrector import correctorclass, perfect
-from ImageD11.columnfile import columnfile
-from ImageD11.labelimage import labelimage
-from ImageD11.peaksearcher import peaksearch
 
 
 def execute2(
@@ -1043,108 +1039,108 @@ def execute2(
     :return:
     """
 
-    if settings_class is None:
-        settings_for_fit = initiate(settings_file, inputs=inputs, report=report)
-    else:
-        settings_for_fit = settings_class
-    new_data = settings_for_fit.data_class
+    # if settings_class is None:
+    #     settings_for_fit = initiate(settings_file, inputs=inputs, report=report)
+    # else:
+    #     settings_for_fit = settings_class
+    # new_data = settings_for_fit.data_class
 
-    if settings_for_fit.calibration_data:
-        data_to_fill = settings_for_fit.calibration_data.resolve()
-    else:
-        data_to_fill = settings_for_fit.image_list[0].resolve()
+    # if settings_for_fit.calibration_data:
+    #     data_to_fill = settings_for_fit.calibration_data.resolve()
+    # else:
+    #     data_to_fill = settings_for_fit.image_list[0].resolve()
 
-    new_data.fill_data(
-        data_to_fill,
-        settings=settings_for_fit,
-        debug=debug,
-    )
+    # new_data.fill_data(
+    #     data_to_fill,
+    #     settings=settings_for_fit,
+    #     debug=debug,
+    # )
 
-    # plot calibration file
-    if debug and settings_for_fit.calibration_data is not None:
-        fig = plt.figure()
-        ax = fig.add_subplot(1, 1, 1)
-        new_data.plot_collected(fig_plot=fig, axis_plot=ax)
-        plt.title("Calibration data")
-        plt.show()
-        plt.close()
+    # # plot calibration file
+    # if debug and settings_for_fit.calibration_data is not None:
+    #     fig = plt.figure()
+    #     ax = fig.add_subplot(1, 1, 1)
+    #     new_data.plot_collected(fig_plot=fig, axis_plot=ax)
+    #     plt.title("Calibration data")
+    #     plt.show()
+    #     plt.close()
 
-    if not isinstance(threshold, list):
-        threshold = [threshold]
+    # if not isinstance(threshold, list):
+    #     threshold = [threshold]
 
-    # if parallel processing start the pool
-    # if parallel is True:
-    #     p = mp.Pool(processes=mp.cpu_count())
-    # p = mp.Pool()
+    # # if parallel processing start the pool
+    # # if parallel is True:
+    # #     p = mp.Pool(processes=mp.cpu_count())
+    # # p = mp.Pool()
 
-    # restrict to sub-patterns listed
-    settings_for_fit.set_subpatterns(subpatterns=subpattern)
+    # # restrict to sub-patterns listed
+    # settings_for_fit.set_subpatterns(subpatterns=subpattern)
 
-    # Process the diffraction patterns #
-    for j in range(settings_for_fit.datafile_number):
-        print("Process ", settings_for_fit.datafile_list[j])
-        # Get diffraction pattern to process.
-        new_data.import_image(settings_for_fit.datafile_list[j], debug=debug)
+    # # Process the diffraction patterns #
+    # for j in range(settings_for_fit.datafile_number):
+    #     print("Process ", settings_for_fit.datafile_list[j])
+    #     # Get diffraction pattern to process.
+    #     new_data.import_image(settings_for_fit.datafile_list[j], debug=debug)
 
-        if settings_for_fit.datafile_preprocess is not None:
-            # needed because image preprocessing adds to the mask and is different for each image.
-            new_data.mask_restore()
-            if "cosmics" in settings_for_fit.datafile_preprocess:
-                new_data = cosmicsimage_preprocess(new_data, settings_for_fit)
-        else:
-            # nothing is done here.
-            pass
+    #     if settings_for_fit.datafile_preprocess is not None:
+    #         # needed because image preprocessing adds to the mask and is different for each image.
+    #         new_data.mask_restore()
+    #         if "cosmics" in settings_for_fit.datafile_preprocess:
+    #             new_data = cosmicsimage_preprocess(new_data, settings_for_fit)
+    #     else:
+    #         # nothing is done here.
+    #         pass
 
-        # plot input file
-        if debug:
-            fig = plt.figure()
-            ax = fig.add_subplot(1, 1, 1)
-            ax_o1 = plt.subplot(111)
-            new_data.plot_calibrated(fig_plot=fig, axis_plot=ax, show="intensity")
-            plt.title(settings_for_fit.datafile_list[j].stem)
-            plt.show()
-            plt.close()
+    #     # plot input file
+    #     if debug:
+    #         fig = plt.figure()
+    #         ax = fig.add_subplot(1, 1, 1)
+    #         ax_o1 = plt.subplot(111)
+    #         new_data.plot_calibrated(fig_plot=fig, axis_plot=ax, show="intensity")
+    #         plt.title(settings_for_fit.datafile_list[j].stem)
+    #         plt.show()
+    #         plt.close()
 
-        # give somes minimal options
-        corrector = perfect()  # no spatial disortion
-        dims = new_data.intensity.shape
-        label_ims = {
-            t: labelimage(
-                shape=dims,
-                fileout=make_outfile_name(
-                    settings_for_fit.datafile_list[j],
-                    directory=settings_for_fit.output_directory,
-                )
-                + "_t%d.flt" % (t),
-                sptfile=make_outfile_name(
-                    settings_for_fit.datafile_list[j],
-                    directory=settings_for_fit.output_directory,
-                )
-                + "_t%d.spt" % (t),
-                spatial=corrector,
-            )
-            for t in threshold
-        }
+    #     # give somes minimal options
+    #     corrector = perfect()  # no spatial disortion
+    #     dims = new_data.intensity.shape
+    #     label_ims = {
+    #         t: labelimage(
+    #             shape=dims,
+    #             fileout=make_outfile_name(
+    #                 settings_for_fit.datafile_list[j],
+    #                 directory=settings_for_fit.output_directory,
+    #             )
+    #             + "_t%d.flt" % (t),
+    #             sptfile=make_outfile_name(
+    #                 settings_for_fit.datafile_list[j],
+    #                 directory=settings_for_fit.output_directory,
+    #             )
+    #             + "_t%d.spt" % (t),
+    #             spatial=corrector,
+    #         )
+    #         for t in threshold
+    #     }
 
-        # for filename, omega in lines:
+    #     # for filename, omega in lines:
 
-        # open image with Fabio, required by peaksearch.
-        # can't do this as a data class function because it cant pickle a Fabio instance.
-        frame = fabio.open(settings_for_fit.datafile_list[j])
-        frame.data = new_data.intensity
+    #     # open image with Fabio, required by peaksearch.
+    #     # can't do this as a data class function because it cant pickle a Fabio instance.
+    #     frame = fabio.open(settings_for_fit.datafile_list[j])
+    #     frame.data = new_data.intensity
 
-        frame.header["Omega"] = 0
-        frame.data = frame.data.astype(np.float32)
-        # corrections like dark/flat/normalise would be added here
-        peaksearch(
-            settings_for_fit.datafile_list[j].stem,
-            frame,
-            corrector,
-            threshold,
-            label_ims,
-        )
-        for t in threshold:
-            label_ims[t].finalise()
+    #     frame.header["Omega"] = 0
+    #     frame.data = frame.data.astype(np.float32)
+    #     # corrections like dark/flat/normalise would be added here
+    #     peaksearch(
+    #         settings_for_fit.datafile_list[j].stem,
+    #         frame,
+    #         corrector,
+    #         threshold,
+    #         label_ims,
+    #     )
+    #     for t in threshold:
+    #         label_ims[t].finalise()
 
     # if debug:
 
@@ -1176,39 +1172,39 @@ def load_flts(
 
     """
 
-    if settings_class is None:
-        settings_for_fit = initiate(settings_file, inputs=inputs, report=report)
-    else:
-        settings_for_fit = settings_class
+    # if settings_class is None:
+    #     settings_for_fit = initiate(settings_file, inputs=inputs, report=report)
+    # else:
+    #     settings_for_fit = settings_class
 
-    # if nothing has been set assume the first pattern
-    if settings_for_fit.subfit_filename == None:
-        settings_for_fit.set_subpattern(0, 0)
+    # # if nothing has been set assume the first pattern
+    # if settings_for_fit.subfit_filename == None:
+    #     settings_for_fit.set_subpattern(0, 0)
 
-    # find all the *.flt files for this image
-    fnam = make_outfile_name(
-        settings_for_fit.subfit_filename, directory=settings_for_fit.output_directory
-    )
-    fnams = glob.glob(fnam + "*.flt")
-    print(fnams)
-    obj = []
-    # obj = columnfile()
-    for i in range(len(fnams)):
-        try:
-            obj.append(columnfile(fnams[i]))
+    # # find all the *.flt files for this image
+    # fnam = make_outfile_name(
+    #     settings_for_fit.subfit_filename, directory=settings_for_fit.output_directory
+    # )
+    # fnams = glob.glob(fnam + "*.flt")
+    # print(fnams)
+    # obj = []
+    # # obj = columnfile()
+    # for i in range(len(fnams)):
+    #     try:
+    #         obj.append(columnfile(fnams[i]))
 
-            plt.scatter(-obj[i].dety, obj[i].detz, 1, c=(obj[i].sum_intensity))
-            plt.colorbar()
-            plt.title(fnams[i])
-            plt.show()
+    #         plt.scatter(-obj[i].dety, obj[i].detz, 1, c=(obj[i].sum_intensity))
+    #         plt.colorbar()
+    #         plt.title(fnams[i])
+    #         plt.show()
 
-            plt.scatter((obj[i].Number_of_pixels), (obj[i].sum_intensity))
-            plt.title(fnams[i])
-            plt.show()
+    #         plt.scatter((obj[i].Number_of_pixels), (obj[i].sum_intensity))
+    #         plt.title(fnams[i])
+    #         plt.show()
 
-        except:
-            obj.append([])
-    return obj
+    #     except:
+    #         obj.append([])
+    # return obj
 
 
 def make_im_from_flts(

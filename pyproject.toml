@@ -17,21 +17,21 @@ authors = [
     { name = "Simon Hunt", email = "simon.hunt@manchester.ac.uk" },
     { name = "Danielle Fenech" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "fabio",
     "h5py",
     "hdf5plugin",
-    "imaged11",
     "lmfit",
     "matplotlib>=3.7",
     "moviepy>=2",
@@ -40,8 +40,8 @@ dependencies = [
     "pandas",
     "pathos",
     "pillow",
-    "pyfai",
-    "pyopencl",        # NOTE: ImageD11 mentions using pyopengl
+    "pyfai[opencl]",
+    "scikit-image",
     "scipy",
     "siphash24",       # Requested for by PyTools' 'persistent_dict'
 ]
@@ -66,7 +66,7 @@ lint.select = [
 column_width = 120
 indent = 4
 keep_full_version = true
-max_supported_python = "3.12" # Latest version in security stage
+max_supported_python = "3.14" # ImageD11 not ready for Python 3.11
 
 [tool.pytest.ini_options]
 pythonpath = [ "Example1-Fe", "Example2-MgO" ]

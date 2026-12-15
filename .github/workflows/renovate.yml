@@ -1,0 +1,30 @@
+name: Renovate
+
+on:
+  schedule:
+    # Run every day at 04:00 UTC
+    - cron: "0 4 * * 1" # Every Monday at 0400 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: write
+  statuses: write
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.EXPERIMENTAL_MINERAL_PHYSICS_CLIENT_ID }}
+          private-key: ${{ secrets.EXPERIMENTAL_MINERAL_PHYSICS_PRIVATE_KEY }}
+      - name: Run Renovate
+        uses: renovatebot/github-action@v48.0.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}

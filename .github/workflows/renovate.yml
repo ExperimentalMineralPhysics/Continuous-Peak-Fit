@@ -4,6 +4,9 @@ on:
   schedule:
     # Run every day at 04:00 UTC
     - cron: "0 4 * * 1" # Every Monday at 0400 UTC
+  push:
+    branches:
+      - add-renovate-bot
   workflow_dispatch:
 
 permissions:
